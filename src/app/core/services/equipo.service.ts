@@ -60,4 +60,9 @@ export class EquipoService {
   delete(id: number) {
     return this.api.delete(`${this.url}${id}`);
   }
+  subirImagen(archivo: File) {
+    const formData = new FormData();
+    formData.append('file', archivo);
+    return this.api.postForm<string>(`${this.url}subir-imagen`, formData);
+  }
 }

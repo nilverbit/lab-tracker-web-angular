@@ -26,6 +26,7 @@ import {
 } from '../core/models/modelos';
 
 const PATRON_CODIGO = /^[A-Z0-9\-_]+$/;
+const MAX_TAMANO_IMAGEN = 5 * 1024 * 1024; // 5 MB
 
 @Component({
   selector: 'app-equipo-dialog',
@@ -48,7 +49,7 @@ const PATRON_CODIGO = /^[A-Z0-9\-_]+$/;
           <h2 class="text-lg font-bold text-ink leading-tight">
             {{ data ? 'Editar Equipo' : 'Registrar Nuevo Equipo' }}
           </h2>
-          <p class="text-xs text-muted">Datos patrimoniales, ubicación y valoración del activo</p>
+          <p class="text-xs text-muted">Datos patrimoniales, ubicación, valoración y fotografía</p>
         </div>
       </div>
       <button mat-icon-button mat-dialog-close type="button" aria-label="Cerrar">
@@ -181,10 +182,10 @@ const PATRON_CODIGO = /^[A-Z0-9\-_]+$/;
           </div>
         </div>
 
-        <!-- Sección 3: Costos y Garantía -->
+        <!-- Sección 3: Costos, Garantía e Imagen -->
         <div class="pt-2 border-t border-slate-100">
           <p class="text-xs font-semibold uppercase tracking-wider text-muted mb-2.5">
-            3. Valoración, Garantía y Adicionales (Opcional)
+            3. Valoración, Garantía y Fotografía (Opcional)
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <mat-form-field appearance="outline">
@@ -211,15 +212,71 @@ const PATRON_CODIGO = /^[A-Z0-9\-_]+$/;
               <input matInput type="date" formControlName="fecha_adquisicion" />
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" class="sm:col-span-2">
               <mat-label>Garantía hasta</mat-label>
               <input matInput type="date" formControlName="garantia_hasta" />
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>URL de imagen</mat-label>
-              <input matInput formControlName="url_imagen" placeholder="https://..." />
-            </mat-form-field>
+            <!-- Subida de imagen a Cloudinary -->
+            <div class="sm:col-span-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  @if (form.controls.url_imagen.value; as previewUrl) {
+                    <img
+                      [src]="previewUrl"
+                      alt="Vista previa del equipo"
+                      class="w-14 h-14 rounded-lg object-cover border border-slate-200 bg-white shrink-0" />
+                  } @else {
+                    <div
+                      class="w-14 h-14 rounded-lg border border-dashed border-slate-300 bg-white text-slate-400 flex items-center justify-center shrink-0">
+                      <mat-icon>image</mat-icon>
+                    </div>
+                  }
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-ink">Imagen del equipo</p>
+                    <p class="text-xs text-muted">
+                      Sube una foto a Cloudinary (JPG, PNG o WebP · máx. 5 MB) o pega una URL.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <input
+                    #inputImagen
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    (change)="alSeleccionarImagen($event)" />
+                  <button
+                    type="button"
+                    (click)="inputImagen.click()"
+                    [disabled]="subiendoImagen() || guardando()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-primary hover:text-primary text-xs font-semibold text-ink transition-colors cursor-pointer disabled:opacity-50">
+                    <mat-icon class="text-base! w-4! h-4!">cloud_upload</mat-icon>
+                    <span>{{ subiendoImagen() ? 'Subiendo...' : 'Subir foto' }}</span>
+                  </button>
+
+                  @if (form.controls.url_imagen.value) {
+                    <button
+                      type="button"
+                      (click)="quitarImagen()"
+                      [disabled]="subiendoImagen() || guardando()"
+                      class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-danger hover:bg-danger/10 transition-colors cursor-pointer">
+                      <mat-icon class="text-base! w-4! h-4!">delete_outline</mat-icon>
+                      <span>Quitar</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                <mat-label>URL de imagen</mat-label>
+                <input
+                  matInput
+                  formControlName="url_imagen"
+                  placeholder="Se completa al subir o pega https://..." />
+              </mat-form-field>
+            </div>
 
             <mat-form-field appearance="outline" class="sm:col-span-3">
               <mat-label>Observaciones</mat-label>
@@ -231,11 +288,13 @@ const PATRON_CODIGO = /^[A-Z0-9\-_]+$/;
     </mat-dialog-content>
 
     <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
-      <button mat-button type="button" mat-dialog-close [disabled]="guardando()">Cancelar</button>
+      <button mat-button type="button" mat-dialog-close [disabled]="guardando() || subiendoImagen()">
+        Cancelar
+      </button>
       <button
         type="button"
         (click)="guardar()"
-        [disabled]="form.invalid || guardando()"
+        [disabled]="form.invalid || guardando() || subiendoImagen()"
         class="px-5 py-2 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
         {{ guardando() ? 'Guardando...' : (data ? 'Guardar cambios' : 'Registrar equipo') }}
       </button>
@@ -260,6 +319,7 @@ export class EquipoDialog implements OnInit {
   puestos = signal<Workstation[]>([]);
   tiposCatalogo = signal<TipoEquipoCatalogo[]>([]);
   guardando = signal(false);
+  subiendoImagen = signal(false);
 
   form = this.fb.group({
     codigo_patrimonial: [
@@ -275,7 +335,7 @@ export class EquipoDialog implements OnInit {
       (this.data?.categoria ?? 'hardware') as CategoriaTipoEquipo,
       [Validators.required],
     ],
-    tipo_equipo_id: [this.data?.tipo_equipo_id ?? null as number | null],
+    tipo_equipo_id: [this.data?.tipo_equipo_id ?? (null as number | null)],
     marca: [
       this.data?.marca ?? '',
       [Validators.required, Validators.minLength(2), Validators.maxLength(60)],
@@ -290,11 +350,11 @@ export class EquipoDialog implements OnInit {
       [Validators.required, Validators.minLength(2), Validators.maxLength(500)],
     ],
     estado: [(this.data?.estado ?? 'operativo') as EstadoEquipo, [Validators.required]],
-    laboratorio_id: [this.data?.laboratorio_id ?? null as number | null, [Validators.required]],
-    workstation_id: [this.data?.workstation_id ?? null as number | null],
+    laboratorio_id: [this.data?.laboratorio_id ?? (null as number | null), [Validators.required]],
+    workstation_id: [this.data?.workstation_id ?? (null as number | null)],
     moneda: [(this.data?.moneda ?? 'pen') as Moneda],
-    costo_adquisicion: [this.data?.costo_adquisicion ?? null as number | null, [Validators.min(0)]],
-    costo_estimado: [this.data?.costo_estimado ?? null as number | null, [Validators.min(0)]],
+    costo_adquisicion: [this.data?.costo_adquisicion ?? (null as number | null), [Validators.min(0)]],
+    costo_estimado: [this.data?.costo_estimado ?? (null as number | null), [Validators.min(0)]],
     fecha_adquisicion: [this.data?.fecha_adquisicion ?? ''],
     garantia_hasta: [this.data?.garantia_hasta ?? ''],
     proveedor: [this.data?.proveedor ?? '', [Validators.maxLength(120)]],
@@ -314,6 +374,39 @@ export class EquipoDialog implements OnInit {
     if (this.data?.laboratorio_id) {
       this.cargarPuestos(this.data.laboratorio_id, false);
     }
+  }
+
+  alSeleccionarImagen(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+
+    if (!archivo.type.startsWith('image/')) {
+      this.notify.aviso('Selecciona un archivo de imagen válido (JPG, PNG o WebP).');
+      return;
+    }
+    if (archivo.size > MAX_TAMANO_IMAGEN) {
+      this.notify.aviso('La imagen no debe superar los 5 MB.');
+      return;
+    }
+
+    this.subiendoImagen.set(true);
+    this.equipoService.subirImagen(archivo).subscribe({
+      next: (urlSegura) => {
+        this.form.controls.url_imagen.setValue(urlSegura);
+        this.subiendoImagen.set(false);
+        this.notify.ok('Imagen subida correctamente');
+      },
+      error: (err) => {
+        this.subiendoImagen.set(false);
+        this.notify.error(err);
+      },
+    });
+  }
+
+  quitarImagen() {
+    this.form.controls.url_imagen.setValue('');
   }
 
   normalizarCodigo() {
@@ -350,7 +443,7 @@ export class EquipoDialog implements OnInit {
 
   guardar() {
     this.normalizarCodigo();
-    if (this.form.invalid || this.guardando()) return;
+    if (this.form.invalid || this.guardando() || this.subiendoImagen()) return;
     this.guardando.set(true);
 
     const v = this.form.getRawValue();
