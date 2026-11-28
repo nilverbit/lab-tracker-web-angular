@@ -119,10 +119,13 @@ export interface LoginRequest {
 
 export interface TokenResponse {
   access_token: string;
+  refresh_token: string;
   token_type: string;
   expires_in: number;
+  refresh_expires_in: number;
   username: string;
   rol: string;
+  avatar?: string | null;
 }
 
 export interface Rol {
@@ -292,6 +295,14 @@ export interface ResultadoCargaMatricula {
   errores: ErrorFilaExcel[];
   modo: string;
   mensaje: string;
+}
+export interface ResultadoReporte {
+  tipo_reporte: string;
+  formato: string;
+  total_registros: number;
+  fecha_generacion: string;
+  descarga_url: string;
+  archivo_nombre: string;
 }
 
 // ===== Licencias de Software =====

@@ -82,10 +82,17 @@ interface GrupoNav {
         <!-- Perfil + Cerrar sesión siempre visible -->
         <div class="p-3 border-t border-white/10 bg-black/20 shrink-0">
           <div class="flex items-center gap-3 px-2 py-1.5 mb-2">
-            <div
-              class="w-9 h-9 rounded-full bg-primary/30 border border-primary/60 text-white font-semibold flex items-center justify-center shrink-0 uppercase">
-              {{ inicialUsuario() }}
-            </div>
+              @if (auth.avatarUrl(); as avatar) {
+                            <img
+                              [src]="avatar"
+                              [alt]="auth.nombreMostrado()"
+                              class="w-9 h-9 rounded-full object-cover border border-primary/60 shrink-0" />
+                          } @else {
+              <div
+                class="w-9 h-9 rounded-full bg-primary/30 border border-primary/60 text-white font-semibold flex items-center justify-center shrink-0 uppercase">
+                {{ inicialUsuario() }}
+              </div>
+            }
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium text-white truncate leading-tight">
                 {{ auth.nombreMostrado() }}
@@ -146,6 +153,12 @@ export class Shell implements OnInit {
       enlaces: [
         { ruta: '/dashboard', texto: 'Dashboard', icono: 'dashboard' },
         { ruta: '/incidentes', texto: 'Incidentes', icono: 'report_problem' },
+        {
+          ruta: '/reportes',
+          texto: 'Reportes',
+          icono: 'assessment',
+          roles: ['admin', 'gestion_laboratorios'],
+        },
       ],
     },
     {

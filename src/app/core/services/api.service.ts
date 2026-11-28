@@ -16,6 +16,13 @@ export class ApiService {
       .pipe(map((res) => this.extraer(res)));
   }
 
+  getBlob(url: string, params?: QueryParams) {
+    return this.http.get(`${this.base}${url}`, {
+      params: this.limpiarParams(params),
+      responseType: 'blob',
+    });
+  }
+
   post<T>(url: string, body: unknown) {
     return this.http
       .post<ApiResponse<T>>(`${this.base}${url}`, body)
