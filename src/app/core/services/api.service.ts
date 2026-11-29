@@ -2,13 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs';
 import { ApiResponse } from '../models/modelos';
+import { environment } from '../../../environments/environment';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
-  private base = '/api';
+  private base = environment.apiUrl;
 
   get<T>(url: string, params?: QueryParams) {
     return this.http
